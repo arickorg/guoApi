@@ -1,0 +1,1409 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0d10">
+<title>红果短剧 · 片库</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ff3b5c'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0d10;
+    --surface: #15171c;
+    --surface-2: #1d2027;
+    --border: #2a2e37;
+    --fg: #f2f3f5;
+    --muted: #9aa1ad;
+    --accent: #ff3b5c;
+    --accent-soft: rgba(255, 59, 92, .16);
+    --warn: #f0b429;
+    --ok: #2ecc71;
+    --err: #ff5470;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(1200px 600px at 80% -10%, rgba(255, 59, 92, .08), transparent 60%), var(--bg);
+    color: var(--fg);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  body.locked { overflow: hidden; }
+  [hidden] { display: none !important; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  img { display: block; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px clamp(14px, 4vw, 40px);
+    background: rgba(12, 13, 16, .84);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 17px; letter-spacing: .4px; user-select: none; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+  .nav { display: flex; gap: 4px; overflow: auto; }
+  .nav button { background: none; border: 0; color: var(--muted); padding: 8px 14px; border-radius: 999px; white-space: nowrap; }
+  .nav button:hover { color: var(--fg); }
+  .nav button.active { background: var(--surface-2); color: var(--fg); }
+  .topbar-right { margin-left: auto; display: flex; gap: 8px; }
+
+  .btn {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 8px 14px; color: var(--fg); transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: #3d4350; }
+  .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.accent:hover { background: #ff5270; }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.small { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 26px clamp(14px, 4vw, 40px) 90px; }
+  .view-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .view-head h1 { font-size: 20px; margin: 0; font-weight: 650; }
+  .sub { color: var(--muted); font-size: 13px; }
+
+  .pills, .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    padding: 6px 14px; border-radius: 999px; font-size: 13px; transition: .15s;
+  }
+  .pill:hover { color: var(--fg); border-color: #3d4350; }
+  .pill.active { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .chip {
+    background: var(--surface-2); border: 1px solid transparent; border-radius: 999px;
+    padding: 5px 12px; font-size: 12.5px; color: var(--muted);
+  }
+  .chip:hover { color: var(--fg); }
+  .chip.active { background: var(--accent-soft); border-color: rgba(255, 59, 92, .55); color: #ff8fa3; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--surface); border: 1px solid transparent; border-radius: var(--radius);
+    overflow: hidden; transition: transform .18s, border-color .18s; cursor: pointer; outline: none;
+  }
+  .card:hover, .card:focus-visible { transform: translateY(-3px); border-color: var(--accent); }
+  .cover { position: relative; aspect-ratio: 3/4; overflow: hidden; background: linear-gradient(160deg, #23262e, #14161a); }
+  .cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+  .card:hover .cover img { transform: scale(1.04); }
+  .cover-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #4a4f5a; font-size: 12px; letter-spacing: 2px; }
+  .badge {
+    position: absolute; left: 8px; top: 8px; z-index: 1;
+    background: rgba(0, 0, 0, .6); border: 1px solid rgba(255, 255, 255, .16); color: #fff;
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+  }
+  .badge.warn { border-color: rgba(240, 180, 41, .5); color: #ffd77a; }
+  .card-body { padding: 10px 11px 12px; }
+  .card-title {
+    font-size: 13.5px; font-weight: 600; margin: 0 0 4px; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    min-height: 2.7em;
+  }
+  .card-meta { color: var(--muted); font-size: 11.5px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .card-meta span + span::before { content: "·"; margin-right: 6px; color: #4a4f5a; }
+
+  .skeleton { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--surface); min-height: 240px; }
+  .skeleton::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .05), transparent);
+    animation: shimmer 1.3s infinite;
+  }
+  @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+  .empty-state {
+    grid-column: 1 / -1; padding: 48px 16px; text-align: center; color: var(--muted);
+    border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+  .more-row { display: flex; justify-content: center; margin-top: 26px; }
+
+  .searchbar { position: relative; display: flex; gap: 10px; margin-bottom: 16px; }
+  .searchbar input {
+    flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px; font-size: 15px; outline: none; transition: border-color .15s;
+  }
+  .searchbar input:focus { border-color: var(--accent); }
+  .suggest {
+    position: absolute; left: 0; right: 96px; top: calc(100% + 6px); z-index: 30;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden; box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+  }
+  .suggest button { display: block; width: 100%; text-align: left; padding: 10px 14px; background: none; border: 0; }
+  .suggest button:hover, .suggest button:focus { background: var(--surface); }
+
+  #searchTabs, #searchFilters { margin-bottom: 12px; }
+  #searchFilters.chips { margin-top: 2px; }
+
+  .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 18px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .panel h3 { margin: 0 0 10px; font-size: 14px; }
+  .rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .rank-list button {
+    display: flex; gap: 8px; align-items: baseline; width: 100%;
+    background: none; border: 0; color: var(--fg); text-align: left; padding: 5px 4px; border-radius: 8px;
+  }
+  .rank-list button:hover { background: var(--surface-2); }
+  .rank-no { color: var(--accent); font-weight: 700; width: 16px; flex: none; }
+  .rank-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-score { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+  .filter-panel {
+    display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin-bottom: 14px;
+  }
+  .filter-group { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: start; }
+  .filter-name { color: var(--muted); font-size: 13px; padding-top: 5px; }
+  .filter-actions { display: flex; gap: 10px; margin-bottom: 18px; }
+
+  .overlay {
+    position: fixed; inset: 0; z-index: 100; padding: 24px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(5, 6, 8, .78); backdrop-filter: blur(6px);
+  }
+  .overlay.top { z-index: 130; }
+  .modal {
+    position: relative; width: 100%; max-width: 980px; max-height: 90vh; overflow: auto;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    padding: 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  }
+  .player-modal { max-width: 820px; }
+  .modal-close {
+    position: sticky; top: 0; float: right; z-index: 2; margin: -10px -10px 0 0;
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted); font-size: 18px; line-height: 1;
+  }
+  .modal-close:hover { color: var(--fg); border-color: #3d4350; }
+
+  .detail-head { display: flex; gap: 22px; flex-wrap: wrap; }
+  .detail-cover {
+    width: 180px; aspect-ratio: 3/4; flex: none; border-radius: 12px; overflow: hidden;
+    background: #1b1e24; position: relative;
+  }
+  .detail-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .detail-info { flex: 1; min-width: 260px; }
+  .detail-info h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
+  .meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .tag { background: var(--surface-2); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
+  .tag.hot { color: #ffb199; background: rgba(255, 90, 60, .14); }
+  .desc { color: var(--muted); font-size: 13px; white-space: pre-wrap; margin: 10px 0; }
+  .rows { color: var(--muted); font-size: 12.5px; margin: 8px 0; }
+  .section-title { margin: 26px 0 10px; font-size: 15px; }
+  .episodes { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; }
+  .episode { border: 1px solid var(--border); background: var(--surface-2); border-radius: 9px; padding: 8px 4px; font-size: 12.5px; }
+  .episode:hover:not(:disabled) { border-color: var(--accent); color: #ff8fa3; }
+  .episode:disabled { opacity: .4; cursor: not-allowed; }
+  .rec-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
+
+  .video-wrap { background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16/9; display: grid; place-items: center; margin-bottom: 16px; }
+  .video-wrap video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .notice {
+    background: rgba(240, 180, 41, .1); border: 1px solid rgba(240, 180, 41, .35);
+    color: #f4cf7a; padding: 10px 14px; border-radius: 10px; font-size: 12.5px; margin-bottom: 14px;
+  }
+  .notice.err { border-color: rgba(255, 84, 112, .4); color: #ff9bad; background: rgba(255, 84, 112, .1); }
+  .key-row {
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 14px;
+  }
+  .key-label { color: var(--muted); font-size: 12px; }
+  .key {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    word-break: break-all; flex: 1; min-width: 180px;
+  }
+  .streams { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .stream {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; font-size: 12.5px;
+  }
+  .stream .grow { flex: 1; min-width: 0; }
+  .stream .url {
+    color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .stream .flags { color: var(--muted); font-size: 11px; }
+  .stream-actions { display: flex; gap: 6px; flex: none; }
+  .player-title { margin: 0 0 14px; font-size: 19px; }
+
+  #toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 300; display: grid; gap: 8px; width: min(420px, calc(100vw - 32px)); }
+  .toast {
+    background: #22252c; border: 1px solid var(--border); border-left: 3px solid var(--err);
+    padding: 10px 16px; border-radius: 10px; font-size: 13px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .5); animation: pop .18s ease-out;
+  }
+  .toast.ok { border-left-color: var(--ok); }
+  @keyframes pop { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  @media (max-width: 680px) {
+    .topbar { gap: 8px; padding: 10px 14px; }
+    .brand .name { display: none; }
+    .topbar-right .btn span { display: none; }
+    main { padding: 18px 14px 70px; }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px; }
+    .overlay { padding: 10px; }
+    .modal { padding: 16px; max-height: 94vh; }
+    .detail-cover { width: 118px; }
+    .detail-info { min-width: 200px; }
+    .detail-info h2 { font-size: 18px; }
+    .suggest { right: 0; }
+    .filter-group { grid-template-columns: 76px 1fr; }
+    .stream { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span><span class="name">红果短剧</span></div>
+  <nav class="nav" id="nav">
+    <button data-view="discover" class="active">发现</button>
+    <button data-view="search">搜索</button>
+    <button data-view="filter">筛选</button>
+    <button data-view="new">上新</button>
+  </nav>
+  <div class="topbar-right">
+    <button class="btn" id="resetDevice" title="丢弃当前匿名设备并注册新设备">重置设备</button>
+  </div>
+</header>
+
+<main>
+  <section class="view" id="view-discover">
+    <div class="view-head">
+      <h1>发现</h1>
+      <span class="sub">书城频道，默认推荐</span>
+    </div>
+    <div class="pills" id="channels"></div>
+    <div style="height:16px"></div>
+    <div class="grid" id="discoverGrid"></div>
+    <div class="more-row"><button class="btn" id="discoverMore" hidden>加载更多</button></div>
+  </section>
+
+  <section class="view" id="view-search" hidden>
+    <form class="searchbar" id="searchForm" autocomplete="off">
+      <input id="searchInput" type="search" placeholder="搜索短剧、演员、话题…" aria-label="搜索">
+      <button class="btn accent" type="submit">搜索</button>
+      <div class="suggest" id="suggestBox" hidden></div>
+    </form>
+    <div class="pills" id="searchTabs"></div>
+    <div class="chips" id="searchFilters"></div>
+    <div class="home-grid" id="searchHome"></div>
+    <div class="grid" id="searchResults"></div>
+    <div class="more-row"><button class="btn" id="searchMore" hidden>加载更多</button></div>
+  </section>
+
+  <section class="view" id="view-filter" hidden>
+    <div class="view-head">
+      <h1>短剧筛选</h1>
+      <span class="sub">按类型、题材、上线时间等条件筛选</span>
+    </div>
+    <div class="pills" id="filterGenres"></div>
+    <div style="height:14px"></div>
+    <div class="filter-panel" id="filterPanel"></div>
+    <div class="filter-actions">
+      <button class="btn accent" id="applyFilter">筛选</button>
+      <button class="btn" id="clearFilter">清空条件</button>
+    </div>
+    <div class="grid" id="filterGrid"></div>
+    <div class="more-row"><button class="btn" id="filterMore" hidden>加载更多</button></div>
+  </section>
+
+  <section class="view" id="view-new" hidden>
+    <div class="view-head">
+      <h1>上新日历</h1>
+      <input class="btn" type="date" id="releaseDate" aria-label="选择日期">
+    </div>
+    <div class="pills" id="releaseDates"></div>
+    <div style="height:16px"></div>
+    <div class="grid" id="releaseGrid"></div>
+    <div class="more-row"><button class="btn" id="releaseMore" hidden>加载更多</button></div>
+  </section>
+</main>
+
+<div class="overlay" id="detailOverlay" hidden>
+  <div class="modal" id="detailModal" role="dialog" aria-modal="true" aria-label="短剧详情">
+    <button class="modal-close" id="detailClose" aria-label="关闭">×</button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<div class="overlay top" id="playerOverlay" hidden>
+  <div class="modal player-modal" id="playerModal" role="dialog" aria-modal="true" aria-label="播放">
+    <button class="modal-close" id="playerClose" aria-label="关闭">×</button>
+    <div id="playerBody"></div>
+  </div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const CONTENT_TYPES = {
+    0: '未知', 1: '真人短剧', 2: '场景剧', 3: '专家荐书', 4: 'PPT荐书', 5: '电影',
+    6: '电视剧', 7: '短剧', 1000: '投放素材', 1001: 'PUGC', 1002: '虚拍短剧',
+    1003: '合集', 1004: '漫剧',
+  };
+  const SERIES_STATUS = { 0: '更新中', 1: '已完结', 3: '今日更新', 4: '停止更新' };
+  const CHANNELS = ['推荐', '漫剧', '真人剧', '找剧', '首页真人剧', '首页漫剧', '电影', '听书', '小说', '社区', '漫画', '大视听', '经典', '知识'];
+  const SEARCH_TABS = [['', '综合'], ['剧集', '剧集'], ['视频', '视频'], ['讨论', '讨论'], ['小说', '小说'], ['用户', '用户'], ['听书', '听书']];
+  const SEARCH_FILTERS = [
+    ['content_type_short_play', '真人剧'],
+    ['content_type_dynamic_comic', '漫剧'],
+    ['content_type_ai_dynamic_comic', 'AI剧'],
+    ['content_type_long_video', '影视剧'],
+    ['search_range_unread', '未看过'],
+  ];
+  const GENRES = [['', '全部'], ['short_play', '真人剧'], ['comic_series', '漫剧'], ['ai_series', 'AI剧']];
+  const ERROR_LABELS = {
+    RATE_LIMITED: '请求过于频繁，请稍后重试',
+    TRANSPORT: '网络请求失败',
+    AUTHENTICATION_REQUIRED: '该内容需要登录',
+    CHALLENGE_REQUIRED: '需要完成验证码验证',
+    CONTENT_UNAVAILABLE: '内容不存在或已下架',
+    ALBUM_UNAVAILABLE: '合集不可用',
+    END_OF_LIST: '没有更多内容',
+    ANONYMOUS_LIMITED: '匿名设备暂时拿不到数据',
+    DEVICE_REJECTED: '匿名设备被拒绝，请重置设备',
+    SIGNER_UNAVAILABLE: '签名服务不可用',
+    SIGNATURE_REJECTED: '请求签名被拒绝',
+    INVALID_PARAM: '请求参数不正确',
+    INVALID_OPTIONS: '请求参数不正确',
+    PARAM_INVALID: '请求参数不正确',
+    DRM_PROTECTED: '受保护内容',
+    NOT_PROTECTED: '该内容未加密',
+  };
+
+  const $ = (selector) => document.querySelector(selector);
+
+  class ApiError extends Error {
+    constructor(info, status) {
+      super((info && info.message) || '请求失败');
+      this.info = info || { code: 'UNKNOWN' };
+      this.status = status || 0;
+    }
+  }
+
+  async function api(path, params, options) {
+    const url = new URL(path, location.origin);
+    for (const [key, value] of Object.entries(params || {})) {
+      if (value === undefined || value === null || value === '') continue;
+      if (Array.isArray(value)) {
+        if (!value.length) continue;
+        value.forEach((item) => url.searchParams.append(key, item));
+      } else {
+        url.searchParams.set(key, value);
+      }
+    }
+    const res = await fetch(url, {
+      method: (options && options.method) || 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    let body = null;
+    try { body = await res.json(); } catch (_) { /* no body */ }
+    if (!res.ok || !body || body.error) throw new ApiError(body && body.error, res.status);
+    return body.data;
+  }
+
+  function errorText(err) {
+    const code = err && err.info && err.info.code;
+    const label = ERROR_LABELS[code];
+    if (label) return label + '（' + code + '）';
+    return (err && err.message) || '请求失败';
+  }
+
+  function toast(message, kind) {
+    const item = document.createElement('div');
+    item.className = 'toast' + (kind === 'ok' ? ' ok' : '');
+    item.textContent = message;
+    $('#toast').append(item);
+    setTimeout(() => item.remove(), 3800);
+  }
+
+  function h(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function fmt(n) {
+    n = Number(n) || 0;
+    if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + '亿';
+    if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + '万';
+    return String(n);
+  }
+
+  function tag(text, hot) {
+    return h('span', 'tag' + (hot ? ' hot' : ''), text);
+  }
+
+  function ymd(date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+
+  function fromYmd(value) {
+    return value.slice(0, 4) + '-' + value.slice(4, 6) + '-' + value.slice(6, 8);
+  }
+
+  function renderSkeletons(grid, count) {
+    grid.innerHTML = '';
+    for (let i = 0; i < (count || 10); i++) {
+      const node = h('div', 'skeleton');
+      grid.append(node);
+    }
+  }
+
+  function showEmpty(container, text) {
+    container.querySelector('.empty-state')?.remove();
+    container.append(h('div', 'empty-state', text));
+  }
+
+  function makeCard(item, decorate) {
+    const extra = (decorate && decorate(item)) || {};
+    const id = extra.id || item.id || item.series_id;
+    const card = h('article', 'card');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+
+    const cover = h('div', 'cover');
+    const placeholder = () => {
+      if (!cover.querySelector('.cover-placeholder')) cover.append(h('div', 'cover-placeholder', '红果'));
+    };
+    if (item.cover_url) {
+      const img = new Image();
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.alt = item.title || '';
+      img.src = item.cover_url;
+      img.addEventListener('error', () => { img.remove(); placeholder(); });
+      cover.append(img);
+    } else {
+      placeholder();
+    }
+    if (extra.badge) {
+      cover.append(h('span', 'badge' + (extra.badge === '预告' ? ' warn' : ''), extra.badge));
+    }
+
+    const body = h('div', 'card-body');
+    body.append(h('h3', 'card-title', item.title || '未命名'));
+    const bits = [];
+    if (item.episode_count) bits.push(item.episode_count + '集');
+    if (extra.footnote) bits.push(extra.footnote);
+    else if (item.right_text) bits.push(item.right_text);
+    else if (item.heat) bits.push(item.heat);
+    if (bits.length) {
+      const meta = h('div', 'card-meta');
+      bits.forEach((text) => meta.append(h('span', '', text)));
+      body.append(meta);
+    }
+    card.append(cover, body);
+
+    if (id) {
+      const open = () => openSeries(id, item.title);
+      card.addEventListener('click', open);
+      card.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); }
+      });
+    }
+    return card;
+  }
+
+  function appendCards(grid, items, options) {
+    const opts = options || {};
+    grid.querySelector('.empty-state')?.remove();
+    if (!items || !items.length) {
+      if (opts.emptyText) showEmpty(grid, opts.emptyText);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    items.forEach((item) => frag.append(makeCard(item, opts.decorate)));
+    grid.append(frag);
+  }
+
+  function makePanel(title) {
+    const panel = h('section', 'panel');
+    const body = h('div');
+    panel.append(h('h3', '', title), body);
+    return { el: panel, body };
+  }
+
+  function chipButton(label, onClick, active) {
+    const button = h('button', 'chip' + (active ? ' active' : ''), label);
+    button.type = 'button';
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  const state = {
+    view: 'discover',
+    discover: { channel: '推荐', cursor: '', loaded: false, seq: 0 },
+    search: { q: '', tab: '', filters: new Set(), cursor: '', seq: 0, homeLoaded: false },
+    filter: { genre: '', selections: new Map(), cursor: '', seq: 0, loaded: false, rows: [] },
+    release: { date: ymd(new Date()), cursor: '', seq: 0, loaded: false },
+  };
+
+  // ---------- 发现 ----------
+
+  function buildChannels() {
+    const wrap = $('#channels');
+    wrap.innerHTML = '';
+    CHANNELS.forEach((channel) => {
+      const button = h('button', 'pill' + (channel === state.discover.channel ? ' active' : ''), channel);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        if (state.discover.channel === channel) return;
+        state.discover.channel = channel;
+        buildChannels();
+        loadDiscover(true);
+      });
+      wrap.append(button);
+    });
+  }
+
+  async function loadDiscover(reset) {
+    const seq = ++state.discover.seq;
+    const grid = $('#discoverGrid');
+    const more = $('#discoverMore');
+    if (reset) {
+      state.discover.cursor = '';
+      renderSkeletons(grid, 12);
+      more.hidden = true;
+    }
+    more.disabled = true;
+    more.textContent = '加载中…';
+    try {
+      const page = await api('/api/discover', {
+        channel: state.discover.channel,
+        cursor: state.discover.cursor,
+      });
+      if (seq !== state.discover.seq) return;
+      if (reset) grid.innerHTML = '';
+      appendCards(grid, page.items, { emptyText: '这个频道暂时没有内容' });
+      state.discover.cursor = page.cursor || '';
+      more.hidden = !(page.has_more && page.cursor);
+    } catch (err) {
+      if (seq !== state.discover.seq) return;
+      if (reset) {
+        grid.innerHTML = '';
+        showEmpty(grid, errorText(err));
+      }
+      toast(errorText(err));
+      more.hidden = true;
+    } finally {
+      if (seq === state.discover.seq) {
+        more.disabled = false;
+        more.textContent = '加载更多';
+      }
+    }
+  }
+
+  // ---------- 搜索 ----------
+
+  function buildSearchTabs() {
+    const wrap = $('#searchTabs');
+    wrap.innerHTML = '';
+    SEARCH_TABS.forEach(([value, label]) => {
+      const button = h('button', 'pill' + (state.search.tab === value ? ' active' : ''), label);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        if (state.search.tab === value) return;
+        state.search.tab = value;
+        if (value !== '') state.search.filters.clear();
+        buildSearchTabs();
+        renderSearchFilters();
+        if (state.search.q) runSearch(true);
+      });
+      wrap.append(button);
+    });
+  }
+
+  function renderSearchFilters() {
+    const wrap = $('#searchFilters');
+    wrap.innerHTML = '';
+    wrap.hidden = state.search.tab !== '';
+    if (wrap.hidden) return;
+    SEARCH_FILTERS.forEach(([value, label]) => {
+      const active = state.search.filters.has(value);
+      const button = chipButton(label, () => {
+        if (state.search.filters.has(value)) state.search.filters.delete(value);
+        else state.search.filters.add(value);
+        renderSearchFilters();
+        if (state.search.q) runSearch(true);
+      }, active);
+      wrap.append(button);
+    });
+  }
+
+  let suggestTimer = null;
+  let suggestSeq = 0;
+
+  function hideSuggest() {
+    suggestSeq++;
+    clearTimeout(suggestTimer);
+    const box = $('#suggestBox');
+    box.hidden = true;
+    box.innerHTML = '';
+  }
+
+  function renderSuggest(items) {
+    const box = $('#suggestBox');
+    box.innerHTML = '';
+    if (!items || !items.length) {
+      box.hidden = true;
+      return;
+    }
+    items.slice(0, 8).forEach((item) => {
+      const text = item.text || item.keyword;
+      if (!text) return;
+      const button = h('button', '', text);
+      button.type = 'button';
+      button.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        doSearch(item.keyword || text);
+      });
+      box.append(button);
+    });
+    box.hidden = box.childElementCount === 0;
+  }
+
+  async function loadSearchHome() {
+    if (state.search.homeLoaded) return;
+    state.search.homeLoaded = true;
+    const home = $('#searchHome');
+    home.innerHTML = '';
+    home.append(makePanel('加载中…').el);
+
+    const [cues, hot] = await Promise.all([
+      api('/api/search/cues').catch(() => null),
+      api('/api/search/hot').catch(() => null),
+    ]);
+    home.innerHTML = '';
+
+    if (cues && cues.length) {
+      const panel = makePanel('搜索热词');
+      const chips = h('div', 'chips');
+      cues.forEach((text) => chips.append(chipButton(text, () => doSearch(text), false)));
+      panel.body.append(chips);
+      home.append(panel.el);
+    }
+
+    if (hot) {
+      if (hot.guesses && hot.guesses.length) {
+        const panel = makePanel('猜你想搜');
+        const chips = h('div', 'chips');
+        hot.guesses.forEach((guess) => {
+          const text = guess.text || guess.keyword;
+          if (!text) return;
+          chips.append(chipButton(text, () => doSearch(guess.keyword || text), false));
+        });
+        panel.body.append(chips);
+        home.append(panel.el);
+      }
+      (hot.boards || []).forEach((board) => {
+        const panel = makePanel(board.name || '热搜榜');
+        const list = h('ol', 'rank-list');
+        (board.items || []).forEach((item, index) => {
+          const li = h('li');
+          const button = h('button');
+          button.type = 'button';
+          const no = h('span', 'rank-no', String(item.position || index + 1));
+          const title = h('span', 'rank-title', item.title || item.series_id);
+          const score = h('span', 'rank-score', item.search_score || item.heat || '');
+          button.append(no, title, score);
+          button.addEventListener('click', () => {
+            if (item.series_id) openSeries(item.series_id, item.title);
+            else doSearch(item.title || '');
+          });
+          li.append(button);
+          list.append(li);
+        });
+        (board.topics || []).forEach((topic, index) => {
+          const li = h('li');
+          const button = h('button');
+          button.type = 'button';
+          button.append(
+            h('span', 'rank-no', String(index + 1)),
+            h('span', 'rank-title', topic.title || topic.query || ''),
+            h('span', 'rank-score', topic.heat || ''),
+          );
+          button.addEventListener('click', () => doSearch(topic.query || topic.title || ''));
+          li.append(button);
+          list.append(li);
+        });
+        panel.body.append(list);
+        home.append(panel.el);
+      });
+    }
+
+    if (!home.childElementCount) home.append(makePanel('暂无热搜数据').el);
+  }
+
+  async function runSearch(reset) {
+    const query = state.search.q;
+    if (!query) return;
+    const seq = ++state.search.seq;
+    const grid = $('#searchResults');
+    const more = $('#searchMore');
+    $('#searchHome').hidden = true;
+    if (reset) {
+      state.search.cursor = '';
+      renderSkeletons(grid, 12);
+      more.hidden = true;
+    }
+    more.disabled = true;
+    more.textContent = '加载中…';
+    try {
+      const page = await api('/api/search', {
+        q: query,
+        tab: state.search.tab,
+        cursor: state.search.cursor,
+        page_size: 24,
+        filter: [...state.search.filters],
+      });
+      if (seq !== state.search.seq) return;
+      if (reset) grid.innerHTML = '';
+      appendCards(grid, page.items, { emptyText: '没有找到相关短剧' });
+      state.search.cursor = page.cursor || '';
+      more.hidden = !(page.has_more && page.cursor);
+    } catch (err) {
+      if (seq !== state.search.seq) return;
+      const code = err.info && err.info.code;
+      if (reset) {
+        grid.innerHTML = '';
+        if (['ANONYMOUS_LIMITED', 'END_OF_LIST', 'CONTENT_UNAVAILABLE'].includes(code)) {
+          showEmpty(grid, '没有找到相关短剧');
+        } else {
+          showEmpty(grid, errorText(err));
+          toast(errorText(err));
+        }
+      } else {
+        toast(errorText(err));
+      }
+      more.hidden = true;
+    } finally {
+      if (seq === state.search.seq) {
+        more.disabled = false;
+        more.textContent = '加载更多';
+      }
+    }
+  }
+
+  function doSearch(query) {
+    if (!query) return;
+    if (state.view !== 'search') setView('search');
+    state.search.q = query;
+    $('#searchInput').value = query;
+    hideSuggest();
+    $('#searchHome').hidden = true;
+    runSearch(true);
+  }
+
+  // ---------- 筛选 ----------
+
+  function buildGenres() {
+    const wrap = $('#filterGenres');
+    wrap.innerHTML = '';
+    GENRES.forEach(([value, label]) => {
+      const button = h('button', 'pill' + (state.filter.genre === value ? ' active' : ''), label);
+      button.type = 'button';
+      button.addEventListener('click', () => {
+        if (state.filter.genre === value) return;
+        state.filter.genre = value;
+        buildGenres();
+        loadFilterPanel();
+      });
+      wrap.append(button);
+    });
+  }
+
+  function renderFilterPanel(rows) {
+    const panel = $('#filterPanel');
+    panel.innerHTML = '';
+    if (!rows || !rows.length) {
+      panel.append(h('div', 'filter-name', '没有可用的筛选项'));
+      return;
+    }
+    rows.forEach((row) => {
+      const group = h('div', 'filter-group');
+      group.append(h('div', 'filter-name', row.name || row.key));
+      const opts = h('div', 'chips');
+      (row.options || []).forEach((option) => {
+        const button = chipButton(option.name || option.value, () => {
+          const current = state.filter.selections.get(row.key);
+          if (current === option.value) state.filter.selections.delete(row.key);
+          else state.filter.selections.set(row.key, option.value);
+          panel.querySelectorAll('.chip').forEach((chip) => {
+            chip.classList.toggle('active', state.filter.selections.get(chip.dataset.key) === chip.dataset.value);
+          });
+        }, state.filter.selections.get(row.key) === option.value);
+        button.dataset.key = row.key;
+        button.dataset.value = option.value;
+        opts.append(button);
+      });
+      group.append(opts);
+      panel.append(group);
+    });
+  }
+
+  async function loadFilterPanel() {
+    const seq = ++state.filter.seq;
+    state.filter.selections = new Map();
+    if (state.filter.genre) state.filter.selections.set('genre', state.filter.genre);
+    const panel = $('#filterPanel');
+    panel.innerHTML = '';
+    panel.append(h('div', 'filter-name', '加载中…'));
+    try {
+      const rows = await api('/api/rank/filter/panel', { genre: state.filter.genre });
+      if (seq !== state.filter.seq) return;
+      state.filter.rows = rows || [];
+      renderFilterPanel(rows);
+      applyFilter(true);
+    } catch (err) {
+      if (seq !== state.filter.seq) return;
+      panel.innerHTML = '';
+      panel.append(h('div', 'filter-name', errorText(err)));
+      const grid = $('#filterGrid');
+      grid.innerHTML = '';
+      showEmpty(grid, '暂时没有筛选项');
+      $('#filterMore').hidden = true;
+    }
+  }
+
+  async function applyFilter(reset) {
+    const seq = ++state.filter.seq;
+    const grid = $('#filterGrid');
+    const more = $('#filterMore');
+    if (reset) {
+      state.filter.cursor = '';
+      renderSkeletons(grid, 12);
+      more.hidden = true;
+    }
+    more.disabled = true;
+    more.textContent = '加载中…';
+    const selections = [...state.filter.selections.entries()].map(([key, value]) => key + ':' + value);
+    try {
+      const page = await api('/api/rank/filter', {
+        selection: selections,
+        cursor: state.filter.cursor,
+      });
+      if (seq !== state.filter.seq) return;
+      if (reset) grid.innerHTML = '';
+      appendCards(grid, page.items, { emptyText: '没有符合条件的内容' });
+      state.filter.cursor = page.cursor || '';
+      more.hidden = !(page.has_more && page.cursor);
+    } catch (err) {
+      if (seq !== state.filter.seq) return;
+      const code = err.info && err.info.code;
+      if (reset) {
+        grid.innerHTML = '';
+        if (['CONTENT_UNAVAILABLE', 'END_OF_LIST'].includes(code)) showEmpty(grid, '没有符合条件的内容');
+        else {
+          showEmpty(grid, errorText(err));
+          toast(errorText(err));
+        }
+      } else {
+        toast(errorText(err));
+      }
+      more.hidden = true;
+    } finally {
+      if (seq === state.filter.seq) {
+        more.disabled = false;
+        more.textContent = '加载更多';
+      }
+    }
+  }
+
+  // ---------- 上新 ----------
+
+  async function loadReleases(reset) {
+    const seq = ++state.release.seq;
+    const grid = $('#releaseGrid');
+    const more = $('#releaseMore');
+    if (reset) {
+      state.release.cursor = '';
+      renderSkeletons(grid, 12);
+      more.hidden = true;
+    }
+    more.disabled = true;
+    more.textContent = '加载中…';
+    try {
+      const page = await api('/api/new-releases', {
+        date: state.release.date.replace(/-/g, ''),
+        cursor: state.release.cursor,
+      });
+      if (seq !== state.release.seq) return;
+      if (reset) grid.innerHTML = '';
+      appendCards(grid, page.items, {
+        emptyText: '这一天暂无上新',
+        decorate: (item) => ({
+          id: item.series_id,
+          badge: item.online ? null : '预告',
+          footnote: item.online ? (item.heat || '已上线') : (item.note || '待上线'),
+        }),
+      });
+      state.release.cursor = page.cursor || '';
+      more.hidden = !(page.has_more && page.cursor);
+      if (page.dates && page.dates.length) renderReleaseDates(page.dates);
+    } catch (err) {
+      if (seq !== state.release.seq) return;
+      if (reset) {
+        grid.innerHTML = '';
+        showEmpty(grid, errorText(err));
+      }
+      toast(errorText(err));
+      more.hidden = true;
+    } finally {
+      if (seq === state.release.seq) {
+        more.disabled = false;
+        more.textContent = '加载更多';
+      }
+    }
+  }
+
+  function renderReleaseDates(dates) {
+    const wrap = $('#releaseDates');
+    wrap.innerHTML = '';
+    const current = state.release.date.replace(/-/g, '');
+    dates.forEach((value) => {
+      const label = value.slice(4, 6) + '-' + value.slice(6, 8);
+      const button = h('button', 'pill' + (value === current ? ' active' : ''), label);
+      button.type = 'button';
+      button.title = fromYmd(value);
+      button.addEventListener('click', () => {
+        state.release.date = fromYmd(value);
+        $('#releaseDate').value = state.release.date;
+        renderReleaseDates(dates);
+        loadReleases(true);
+      });
+      wrap.append(button);
+    });
+  }
+
+  // ---------- 详情 ----------
+
+  let detailSeq = 0;
+
+  function detailSkeleton(body) {
+    body.innerHTML = '';
+    const head = h('div', 'detail-head');
+    const cover = h('div', 'detail-cover skeleton');
+    const info = h('div', 'detail-info');
+    const line = h('div', 'skeleton');
+    line.style.cssText = 'height:26px;min-height:0;margin-bottom:12px;';
+    const line2 = h('div', 'skeleton');
+    line2.style.cssText = 'height:14px;min-height:0;width:60%;';
+    info.append(line, line2);
+    head.append(cover, info);
+    body.append(head);
+  }
+
+  async function openSeries(seriesId, fallbackTitle) {
+    if (!seriesId) return;
+    const overlay = $('#detailOverlay');
+    const body = $('#detailBody');
+    overlay.hidden = false;
+    document.body.classList.add('locked');
+    detailSkeleton(body);
+    $('#detailModal').scrollTop = 0;
+    const seq = ++detailSeq;
+
+    const [seriesResult, episodesResult, recommendResult, seasonsResult] = await Promise.allSettled([
+      api('/api/series/' + encodeURIComponent(seriesId)),
+      api('/api/series/' + encodeURIComponent(seriesId) + '/episodes'),
+      api('/api/series/' + encodeURIComponent(seriesId) + '/recommend'),
+      api('/api/series/' + encodeURIComponent(seriesId) + '/seasons'),
+    ]);
+    if (seq !== detailSeq) return;
+
+    if (seriesResult.status !== 'fulfilled') {
+      body.innerHTML = '';
+      body.append(h('div', 'notice err', errorText(seriesResult.reason)));
+      toast(errorText(seriesResult.reason));
+      return;
+    }
+    const series = seriesResult.value;
+    const episodes = episodesResult.status === 'fulfilled' ? episodesResult.value : null;
+    const recommend = recommendResult.status === 'fulfilled' ? recommendResult.value : null;
+    const seasons = seasonsResult.status === 'fulfilled' ? seasonsResult.value : null;
+    renderDetail(body, series, episodes, recommend, seasons, fallbackTitle);
+    $('#detailModal').scrollTop = 0;
+  }
+
+  function renderDetail(body, series, episodes, recommend, seasons, fallbackTitle) {
+    body.innerHTML = '';
+    const head = h('div', 'detail-head');
+    const cover = h('div', 'detail-cover');
+    if (series.cover_url) {
+      const img = new Image();
+      img.src = series.cover_url;
+      img.alt = series.title || '';
+      img.referrerPolicy = 'no-referrer';
+      cover.append(img);
+    }
+    const info = h('div', 'detail-info');
+    info.append(h('h2', '', series.title || fallbackTitle || '未命名'));
+
+    const meta = h('div', 'meta-row');
+    if (series.right_text) meta.append(tag(series.right_text, true));
+    if (series.status !== undefined) meta.append(tag(SERIES_STATUS[series.status] || '状态未知'));
+    if (series.content_type !== undefined) meta.append(tag(CONTENT_TYPES[series.content_type] || '其他'));
+    if (series.episode_count) meta.append(tag(series.episode_count + '集'));
+    if (series.heat) meta.append(tag('热度 ' + fmt(series.heat), true));
+    if (series.play_count) meta.append(tag('播放 ' + fmt(series.play_count)));
+    if (series.follow_count) meta.append(tag('追剧 ' + fmt(series.follow_count)));
+    info.append(meta);
+
+    if (series.description) info.append(h('p', 'desc', series.description));
+    if (series.rows && series.rows.length) {
+      info.append(h('div', 'rows', series.rows.map((row) => row.text).filter(Boolean).join(' · ')));
+    }
+
+    const episodeItems = (episodes && episodes.items) || [];
+    const playable = episodeItems.find((ep) => ep.playable !== false);
+    if (playable) {
+      const play = h('button', 'btn accent', '播放第 ' + playable.number + ' 集');
+      play.type = 'button';
+      play.addEventListener('click', () => playEpisode(playable.id, series.title + ' · 第' + playable.number + '集'));
+      info.append(play);
+    }
+
+    head.append(cover, info);
+    body.append(head);
+
+    if (episodeItems.length) {
+      body.append(h('h3', 'section-title', '分集 · ' + episodeItems.length));
+      const grid = h('div', 'episodes');
+      episodeItems.forEach((ep) => {
+        const button = h('button', 'episode', '第' + ep.number + '集');
+        button.type = 'button';
+        if (ep.title) button.title = ep.title;
+        if (ep.playable === false) {
+          button.disabled = true;
+          button.title = '该集暂不可播放';
+        } else {
+          button.addEventListener('click', () => {
+            playEpisode(ep.id, series.title + ' · 第' + ep.number + '集');
+          });
+        }
+        grid.append(button);
+      });
+      body.append(grid);
+    }
+
+    if (seasons && seasons.seasons && seasons.seasons.length > 1) {
+      body.append(h('h3', 'section-title', '季'));
+      const chips = h('div', 'chips');
+      seasons.seasons.forEach((season) => {
+        const label = '第' + (season.index || 1) + '季' + (season.title ? ' · ' + season.title : '');
+        chips.append(chipButton(label, () => openSeries(season.series_id, season.title), false));
+      });
+      body.append(chips);
+    }
+
+    if (recommend && recommend.items && recommend.items.length) {
+      body.append(h('h3', 'section-title', '相关推荐'));
+      const grid = h('div', 'grid rec-grid');
+      recommend.items.forEach((item) => grid.append(makeCard(item)));
+      body.append(grid);
+    }
+  }
+
+  // ---------- 播放 ----------
+
+  function heightOf(stream) {
+    if (stream.height) return Number(stream.height) || 0;
+    const digits = parseInt(stream.definition || '', 10);
+    return Number.isFinite(digits) ? digits : 0;
+  }
+
+  function copyText(text, label) {
+    const done = () => toast(label + '已复制', 'ok');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.cssText = 'position:fixed;opacity:0;';
+    document.body.append(area);
+    area.select();
+    try {
+      document.execCommand('copy');
+      done();
+    } catch (_) {
+      toast('复制失败，请手动选择文本');
+    } finally {
+      area.remove();
+    }
+  }
+
+  let playerSeq = 0;
+
+  async function playEpisode(episodeId, label) {
+    const overlay = $('#playerOverlay');
+    const body = $('#playerBody');
+    overlay.hidden = false;
+    document.body.classList.add('locked');
+    body.innerHTML = '';
+    const title = h('h2', 'player-title', label || '播放');
+    body.append(title);
+    const loading = h('div', 'skeleton');
+    loading.style.height = '220px';
+    body.append(loading);
+    const seq = ++playerSeq;
+    try {
+      const data = await api('/api/playback/' + encodeURIComponent(episodeId));
+      if (seq !== playerSeq) return;
+      renderPlayback(body, data, label);
+    } catch (err) {
+      if (seq !== playerSeq) return;
+      body.innerHTML = '';
+      body.append(title, h('div', 'notice err', errorText(err)));
+      toast(errorText(err));
+    }
+  }
+
+  function renderPlayback(body, data, label) {
+    body.innerHTML = '';
+    body.append(h('h2', 'player-title', label || '播放'));
+    const playback = data && data.playback;
+    if (!playback) {
+      body.append(h('div', 'notice err', '没有拿到播放模型'));
+      return;
+    }
+
+    const streams = [...(playback.streams || [])].sort((a, b) => heightOf(b) - heightOf(a));
+    const protectedMedia = playback.protected || streams.some((stream) => stream.protected);
+    const best = streams[0];
+
+    if (!protectedMedia && best && best.url) {
+      const wrap = h('div', 'video-wrap');
+      const video = document.createElement('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.src = best.url;
+      wrap.append(video);
+      body.append(wrap);
+    } else {
+      body.append(h('div', 'notice', '该分集使用 CENC 加密（cenc-aes-ctr），浏览器无法直接解密播放。可复制下方的流地址与内容密钥，用支持 CENC 的播放器或 ffmpeg 处理。'));
+    }
+
+    if (data.content_key) {
+      const row = h('div', 'key-row');
+      row.append(h('span', 'key-label', '内容密钥'));
+      row.append(h('span', 'key', data.content_key.key));
+      const copy = h('button', 'btn small', '复制密钥');
+      copy.type = 'button';
+      copy.addEventListener('click', () => copyText(data.content_key.key, '内容密钥'));
+      row.append(copy);
+      body.append(row);
+    } else if (data.content_key_error) {
+      body.append(h('div', 'notice err', '内容密钥派生失败：' + data.content_key_error.message));
+    } else if (protectedMedia) {
+      body.append(h('div', 'notice', '该流受保护，但服务端未返回内容密钥。'));
+    }
+
+    if (streams.length) {
+      body.append(h('h3', 'section-title', '清晰度（' + streams.length + '）'));
+      const list = h('div', 'streams');
+      streams.forEach((stream) => {
+        const row = h('div', 'stream');
+        const grow = h('div', 'grow');
+        const flags = [];
+        if (stream.codec) flags.push(stream.codec);
+        if (stream.bitrate) flags.push(Math.round(stream.bitrate / 1000) + ' kbps');
+        if (stream.width && stream.height) flags.push(stream.width + '×' + stream.height);
+        if (stream.hls) flags.push('HLS');
+        if (stream.dash) flags.push('DASH');
+        if (stream.protected) flags.push('加密');
+        grow.append(h('div', '', (stream.definition || stream.quality || '未知') + (flags.length ? '  ' + flags.join(' · ') : '')));
+        grow.append(h('div', 'url', stream.url || ''));
+        row.append(grow);
+
+        const actions = h('div', 'stream-actions');
+        if (stream.url && /^https?:\/\//i.test(stream.url)) {
+          const copy = h('button', 'btn small', '复制');
+          copy.type = 'button';
+          copy.addEventListener('click', () => copyText(stream.url, '流地址'));
+          const open = h('a', 'btn small', '打开');
+          open.href = stream.url;
+          open.target = '_blank';
+          open.rel = 'noopener noreferrer';
+          actions.append(copy, open);
+        }
+        row.append(actions);
+        list.append(row);
+      });
+      body.append(list);
+    }
+  }
+
+  // ---------- 视图与事件 ----------
+
+  function setView(view) {
+    state.view = view;
+    document.querySelectorAll('#nav button').forEach((button) => {
+      button.classList.toggle('active', button.dataset.view === view);
+    });
+    ['discover', 'search', 'filter', 'new'].forEach((name) => {
+      $('#view-' + name).hidden = name !== view;
+    });
+    if (view === 'search') {
+      setTimeout(() => $('#searchInput').focus(), 0);
+      loadSearchHome();
+    }
+    if (view === 'discover' && !state.discover.loaded) {
+      state.discover.loaded = true;
+      loadDiscover(true);
+    }
+    if (view === 'filter' && !state.filter.loaded) {
+      state.filter.loaded = true;
+      loadFilterPanel();
+    }
+    if (view === 'new' && !state.release.loaded) {
+      state.release.loaded = true;
+      loadReleases(true);
+    }
+  }
+
+  function closeOverlay(overlay) {
+    overlay.hidden = true;
+    if ($('#detailOverlay').hidden && $('#playerOverlay').hidden) document.body.classList.remove('locked');
+  }
+
+  function closeDetail() {
+    closeOverlay($('#playerOverlay'));
+    closeOverlay($('#detailOverlay'));
+  }
+
+  function reloadCurrent() {
+    if (state.view === 'discover') loadDiscover(true);
+    if (state.view === 'search') {
+      state.search.homeLoaded = false;
+      loadSearchHome();
+      if (state.search.q) runSearch(true);
+    }
+    if (state.view === 'filter') loadFilterPanel();
+    if (state.view === 'new') loadReleases(true);
+  }
+
+  function init() {
+    buildChannels();
+    buildSearchTabs();
+    renderSearchFilters();
+    buildGenres();
+    $('#releaseDate').value = state.release.date;
+
+    document.querySelectorAll('#nav button').forEach((button) => {
+      button.addEventListener('click', () => setView(button.dataset.view));
+    });
+
+    $('#discoverMore').addEventListener('click', () => loadDiscover(false));
+    $('#searchMore').addEventListener('click', () => runSearch(false));
+    $('#filterMore').addEventListener('click', () => applyFilter(false));
+    $('#releaseMore').addEventListener('click', () => loadReleases(false));
+
+    $('#searchForm').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const query = $('#searchInput').value.trim();
+      hideSuggest();
+      if (!query) {
+        state.search.q = '';
+        state.search.cursor = '';
+        $('#searchHome').hidden = false;
+        $('#searchResults').innerHTML = '';
+        $('#searchMore').hidden = true;
+        loadSearchHome();
+        return;
+      }
+      state.search.q = query;
+      runSearch(true);
+    });
+
+    const searchInput = $('#searchInput');
+    searchInput.addEventListener('input', () => {
+      clearTimeout(suggestTimer);
+      const prefix = searchInput.value.trim();
+      if (!prefix) {
+        hideSuggest();
+        return;
+      }
+      suggestTimer = setTimeout(async () => {
+        const seq = ++suggestSeq;
+        try {
+          const items = await api('/api/search/suggest', { prefix });
+          if (seq !== suggestSeq) return;
+          renderSuggest(items);
+        } catch (_) {
+          if (seq === suggestSeq) hideSuggest();
+        }
+      }, 220);
+    });
+    searchInput.addEventListener('blur', () => setTimeout(hideSuggest, 120));
+    searchInput.addEventListener('focus', () => {
+      const box = $('#suggestBox');
+      if (box.childElementCount) box.hidden = false;
+    });
+
+    $('#applyFilter').addEventListener('click', () => applyFilter(true));
+    $('#clearFilter').addEventListener('click', () => {
+      state.filter.selections = new Map();
+      if (state.filter.genre) state.filter.selections.set('genre', state.filter.genre);
+      renderFilterPanel(state.filter.rows || []);
+      $('#filterPanel').querySelectorAll('.chip').forEach((chip) => {
+        chip.classList.toggle('active', state.filter.selections.get(chip.dataset.key) === chip.dataset.value);
+      });
+      applyFilter(true);
+    });
+
+    $('#releaseDate').addEventListener('change', (ev) => {
+      state.release.date = ev.target.value || ymd(new Date());
+      loadReleases(true);
+    });
+
+    $('#detailClose').addEventListener('click', closeDetail);
+    $('#playerClose').addEventListener('click', () => closeOverlay($('#playerOverlay')));
+    $('#detailOverlay').addEventListener('click', (ev) => {
+      if (ev.target === $('#detailOverlay')) closeDetail();
+    });
+    $('#playerOverlay').addEventListener('click', (ev) => {
+      if (ev.target === $('#playerOverlay')) closeOverlay($('#playerOverlay'));
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape') return;
+      if (!$('#playerOverlay').hidden) closeOverlay($('#playerOverlay'));
+      else if (!$('#detailOverlay').hidden) closeDetail();
+    });
+
+    $('#resetDevice').addEventListener('click', async (ev) => {
+      if (!confirm('重置匿名设备？当前档案会被新设备覆盖。')) return;
+      const button = ev.currentTarget;
+      button.disabled = true;
+      try {
+        await api('/api/device/reset', null, { method: 'POST' });
+        toast('已重置匿名设备', 'ok');
+        reloadCurrent();
+      } catch (err) {
+        toast(errorText(err));
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    setView('discover');
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
