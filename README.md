@@ -16,9 +16,15 @@ go run .
 # 自定义档案与监听地址
 PROFILE=/var/lib/guo/anonymous.json ADDR=:9090 go run .
 
-# 编译
-go build -o guo .
-./guo
+# 编译当前平台
+make build
+./dist/guo-$(go env GOOS)-$(go env GOARCH)
+
+# 交叉编译 macOS / Linux × amd64 / arm64
+make all
+
+# 查看全部目标
+make help
 ```
 
 首次请求会创建/更新设备档案，请确保运行用户对该文件有写权限。
