@@ -10,6 +10,9 @@
 # 依赖 Go 1.26+
 go mod download
 
+# 在线播放依赖服务端 ffmpeg（解密 CENC 并转封装 HLS）
+ffmpeg -version
+
 # 默认读取 ./anonymous.json，监听 :8080
 go run .
 
@@ -38,9 +41,9 @@ make help
 - **筛选**：按类型、题材、设定、背景、推荐、受众、时间动态组合筛选。
 - **上新**：按日期查看上新日历，支持日历日期快捷切换。
 - **详情**：短剧信息、分集列表、相关推荐、多季切换。
-- **播放**：清晰度/码率/编码列表、流地址复制、受保护分集的内容密钥展示。
+- **播放**：Shaka Player 在线播放；服务端解密并转封装为 HLS，支持清晰度切换、流地址与内容密钥复制。
 
-页面是单文件 `web/index.html`，通过 `go:embed` 打进二进制，无需单独部署静态资源。
+页面 `web/index.html` 与 Shaka Player（`web/shaka-player.compiled.js`，v5.3.6）通过 `go:embed` 打进二进制，无需单独部署静态资源。
 
 ### 环境变量
 
@@ -171,7 +174,11 @@ make help
 | 方法 | 路径 | 参数 | SDK 方法 |
 |---|---|---|---|
 | GET | `/api/playback/{episode_id}` | 无 | `ResolvePlayback` + `ContentKey` |
+| GET | `/api/hls/{episode_id}/{quality}/index.m3u8` | `quality` 如 `720p` | 解密并转封装 HLS |
+| GET | `/api/hls/{episode_id}/{quality}/{file}` | `index.m3u8` 内的相对资源 | 提供 HLS 分片 |
 | POST | `/api/device/reset` | 无 | `ResetDevice` |
+
+`/api/hls` 是播放代理：服务端解析播放模型并取得内容密钥，调用 `ffmpeg` 解密，再用 `-c copy` 转封装为 fMP4 HLS。首次请求某个 `episode_id + quality` 需要数秒生成，结果缓存在临时目录（2 小时后清理）；同一清晰度的并发请求只触发一次 `ffmpeg`。`ffmpeg` 不在 `PATH` 时返回 `FFMPEG_UNAVAILABLE`（503），生成失败返回 `FFMPEG_FAILED`（502）。
 
 播放响应：
 
@@ -238,7 +245,9 @@ curl -X POST 'http://127.0.0.1:8080/api/device/reset'
 ## 说明
 
 - 本服务无鉴权，默认监听所有网卡；部署到公网前请置于反向代理/防火墙之后。
-- Web 播放器不内置 CENC 解密：加密分集只展示流地址与内容密钥，需用支持 CENC 的播放器或 ffmpeg 处理。
+- 在线播放需要服务端安装 `ffmpeg`；Web 界面通过 Shaka Player 加载 `/api/hls` 生成的 HLS。
+- HLS 代理输出的是解密后的内容，缓存目录（系统临时目录下的 `guo-hls-*`）保留约 2 小时，请限制主机访问权限。
+- 解密使用的 `ffmpeg` 通过命令行参数接收内容密钥，多用户主机上可能出现在进程列表中。
 - `content_key` 是明文内容密钥，仅在受保护分集上返回，请按敏感数据对待。
 - 服务端可能限流或拒绝匿名设备；对应 429 / 503，可按响应中的 `retry_after_ms` 退避，必要时调用 `/api/device/reset`。
 - `GET /healthz` 返回 `{"status":"ok"}`，不触发任何上游请求。

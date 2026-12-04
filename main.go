@@ -23,9 +23,12 @@ func main() {
 		log.Fatalf("create client: %v", err)
 	}
 
+	app := &api{client: client, hls: newHLSServer(client)}
+	defer app.hls.close()
+
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           newRouter(&api{client: client}),
+		Handler:           newRouter(app),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

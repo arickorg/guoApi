@@ -199,6 +199,18 @@
 
   .video-wrap { background: #000; border-radius: 12px; overflow: hidden; aspect-ratio: 16/9; display: grid; place-items: center; margin-bottom: 16px; }
   .video-wrap video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .player-controls { display: flex; align-items: center; gap: 10px; margin: -4px 0 12px; }
+  .player-label { color: var(--muted); font-size: 12px; }
+  .player-select { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+  .player-status { color: var(--muted); font-size: 12px; margin: 0 0 14px; min-height: 18px; }
+  .player-status.ok { color: #8fe0a2; }
+  .player-status.error { color: #ff9bad; }
+  .player-status.loading::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px;
+    border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%;
+    animation: spin .8s linear infinite; vertical-align: -1px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .notice {
     background: rgba(240, 180, 41, .1); border: 1px solid rgba(240, 180, 41, .35);
     color: #f4cf7a; padding: 10px 14px; border-radius: 10px; font-size: 12.5px; margin-bottom: 14px;
@@ -1147,6 +1159,61 @@
   }
 
   let playerSeq = 0;
+  let shakaLoadSeq = 0;
+  let shakaPromise = null;
+  let shakaPlayer = null;
+  let playerVideo = null;
+
+  function ensureShaka() {
+    if (window.shaka) return Promise.resolve(window.shaka);
+    if (shakaPromise) return shakaPromise;
+    const sources = [
+      '/shaka-player.compiled.js?v=5.3.6',
+      'https://cdn.jsdelivr.net/npm/shaka-player@5.3.6/dist/shaka-player.compiled.js',
+      'https://unpkg.com/shaka-player@5.3.6/dist/shaka-player.compiled.js',
+    ];
+    shakaPromise = new Promise((resolve, reject) => {
+      let index = 0;
+      const next = () => {
+        if (index >= sources.length) {
+          shakaPromise = null;
+          reject(new Error('Shaka Player 加载失败，请检查网络'));
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = sources[index++];
+        script.onload = () => {
+          if (window.shaka && window.shaka.polyfill) window.shaka.polyfill.installAll();
+          resolve(window.shaka);
+        };
+        script.onerror = () => { script.remove(); next(); };
+        document.head.append(script);
+      };
+      next();
+    });
+    return shakaPromise;
+  }
+
+  async function destroyPlayer() {
+    shakaLoadSeq++;
+    if (shakaPlayer) {
+      const player = shakaPlayer;
+      shakaPlayer = null;
+      try { await player.destroy(); } catch (_) { /* already destroyed */ }
+    }
+    if (playerVideo) {
+      try {
+        playerVideo.removeAttribute('src');
+        playerVideo.load();
+      } catch (_) { /* ignore */ }
+      playerVideo = null;
+    }
+  }
+
+  function preferredQuality(streams) {
+    const preferred = streams.find((stream) => stream.definition === '720p');
+    return (preferred || streams[0] || {}).definition || '';
+  }
 
   async function playEpisode(episodeId, label) {
     const overlay = $('#playerOverlay');
@@ -1160,10 +1227,12 @@
     loading.style.height = '220px';
     body.append(loading);
     const seq = ++playerSeq;
+    await destroyPlayer();
+    if (seq !== playerSeq) return;
     try {
       const data = await api('/api/playback/' + encodeURIComponent(episodeId));
       if (seq !== playerSeq) return;
-      renderPlayback(body, data, label);
+      renderPlayback(body, data, label, episodeId);
     } catch (err) {
       if (seq !== playerSeq) return;
       body.innerHTML = '';
@@ -1172,7 +1241,64 @@
     }
   }
 
-  function renderPlayback(body, data, label) {
+  function loadShakaStream(episodeId, stream, video, status) {
+    const seq = ++shakaLoadSeq;
+    if (!stream) {
+      status.textContent = '没有可播放的清晰度';
+      status.className = 'player-status error';
+      return;
+    }
+    status.textContent = '正在准备 HLS（服务端解密，首次约需数秒）…';
+    status.className = 'player-status loading';
+
+    ensureShaka()
+      .then(async (shaka) => {
+        if (seq !== shakaLoadSeq) return;
+        if (!shaka || !shaka.Player.isBrowserSupported()) {
+          throw new Error('当前浏览器不支持 MediaSource，请使用 Chrome、Edge 或 Safari');
+        }
+        if (shakaPlayer) {
+          const previous = shakaPlayer;
+          shakaPlayer = null;
+          try { await previous.destroy(); } catch (_) { /* ignore */ }
+        }
+        if (video.getAttribute('src')) {
+          video.removeAttribute('src');
+          video.load();
+        }
+        const player = new shaka.Player();
+        shakaPlayer = player;
+        player.addEventListener('error', (event) => {
+          if (seq !== shakaLoadSeq) return;
+          const detail = event.detail || {};
+          status.textContent = '播放失败：Shaka 错误 ' + (detail.code || '未知') + '（请确认服务端已安装 ffmpeg）';
+          status.className = 'player-status error';
+        });
+        await player.attach(video);
+        if (seq !== shakaLoadSeq) {
+          try { await player.destroy(); } catch (_) { /* ignore */ }
+          return;
+        }
+        const quality = stream.definition || stream.quality || '';
+        const url = '/api/hls/' + encodeURIComponent(episodeId) + '/' + encodeURIComponent(quality) + '/index.m3u8';
+        await player.load(url);
+        if (seq !== shakaLoadSeq) return;
+        status.textContent = 'Shaka Player · HLS · ' + quality + ' · 服务端解密';
+        status.className = 'player-status ok';
+        video.play().catch(() => { /* autoplay may be blocked */ });
+      })
+      .catch((err) => {
+        if (seq !== shakaLoadSeq) return;
+        const message = err && err.code && (err.code === 1001 || err.code === 1002)
+          ? '无法加载 HLS 播放列表（请确认服务端已安装 ffmpeg）'
+          : (err && err.message ? err.message : String(err));
+        status.textContent = '播放失败：' + message;
+        status.className = 'player-status error';
+        toast(status.textContent);
+      });
+  }
+
+  function renderPlayback(body, data, label, episodeId) {
     body.innerHTML = '';
     body.append(h('h2', 'player-title', label || '播放'));
     const playback = data && data.playback;
@@ -1181,20 +1307,49 @@
       return;
     }
 
-    const streams = [...(playback.streams || [])].sort((a, b) => heightOf(b) - heightOf(a));
+    const streams = [...(playback.streams || [])]
+      .filter((stream) => stream.url)
+      .sort((a, b) => heightOf(b) - heightOf(a));
     const protectedMedia = playback.protected || streams.some((stream) => stream.protected);
-    const best = streams[0];
 
-    if (!protectedMedia && best && best.url) {
+    if (!streams.length) {
+      body.append(h('div', 'notice err', '没有可播放的清晰度'));
+    } else {
       const wrap = h('div', 'video-wrap');
       const video = document.createElement('video');
       video.controls = true;
       video.playsInline = true;
-      video.src = best.url;
+      video.preload = 'metadata';
+      playerVideo = video;
       wrap.append(video);
       body.append(wrap);
-    } else {
-      body.append(h('div', 'notice', '该分集使用 CENC 加密（cenc-aes-ctr），浏览器无法直接解密播放。可复制下方的流地址与内容密钥，用支持 CENC 的播放器或 ffmpeg 处理。'));
+
+      const controls = h('div', 'player-controls');
+      controls.append(h('span', 'player-label', '清晰度'));
+      const select = document.createElement('select');
+      select.className = 'player-select';
+      streams.forEach((stream) => {
+        const option = document.createElement('option');
+        option.value = stream.definition || stream.quality || '';
+        option.textContent = (stream.definition || stream.quality || '未知') +
+          (stream.bitrate ? ' · ' + Math.round(stream.bitrate / 1000) + ' kbps' : '');
+        select.append(option);
+      });
+      const initial = preferredQuality(streams);
+      select.value = initial;
+      controls.append(select);
+      body.append(controls);
+
+      const status = h('div', 'player-status', '');
+      body.append(status);
+      body.append(h('div', 'player-status', '播放由 Shaka Player 完成；服务端先解密并转封装为 HLS fMP4，原始流与密钥仍可在下方复制。'));
+
+      select.addEventListener('change', () => {
+        const next = streams.find((stream) => (stream.definition || stream.quality) === select.value) || streams[0];
+        loadShakaStream(episodeId, next, video, status);
+      });
+      const first = streams.find((stream) => (stream.definition || stream.quality) === initial) || streams[0];
+      loadShakaStream(episodeId, first, video, status);
     }
 
     if (data.content_key) {
@@ -1213,7 +1368,7 @@
     }
 
     if (streams.length) {
-      body.append(h('h3', 'section-title', '清晰度（' + streams.length + '）'));
+      body.append(h('h3', 'section-title', '原始流（' + streams.length + '）'));
       const list = h('div', 'streams');
       streams.forEach((stream) => {
         const row = h('div', 'stream');
@@ -1280,8 +1435,14 @@
     if ($('#detailOverlay').hidden && $('#playerOverlay').hidden) document.body.classList.remove('locked');
   }
 
-  function closeDetail() {
+  function closePlayer() {
+    playerSeq++;
+    destroyPlayer();
     closeOverlay($('#playerOverlay'));
+  }
+
+  function closeDetail() {
+    closePlayer();
     closeOverlay($('#detailOverlay'));
   }
 
@@ -1371,16 +1532,16 @@
     });
 
     $('#detailClose').addEventListener('click', closeDetail);
-    $('#playerClose').addEventListener('click', () => closeOverlay($('#playerOverlay')));
+    $('#playerClose').addEventListener('click', closePlayer);
     $('#detailOverlay').addEventListener('click', (ev) => {
       if (ev.target === $('#detailOverlay')) closeDetail();
     });
     $('#playerOverlay').addEventListener('click', (ev) => {
-      if (ev.target === $('#playerOverlay')) closeOverlay($('#playerOverlay'));
+      if (ev.target === $('#playerOverlay')) closePlayer();
     });
     document.addEventListener('keydown', (ev) => {
       if (ev.key !== 'Escape') return;
-      if (!$('#playerOverlay').hidden) closeOverlay($('#playerOverlay'));
+      if (!$('#playerOverlay').hidden) closePlayer();
       else if (!$('#detailOverlay').hidden) closeDetail();
     });
 

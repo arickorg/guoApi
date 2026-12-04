@@ -16,6 +16,9 @@ import (
 //go:embed web/index.html
 var indexHTML []byte
 
+//go:embed web/shaka-player.compiled.js
+var shakaJS []byte
+
 const (
 	defaultPagerPages = 5
 	maxPagerPages     = 50
@@ -24,6 +27,7 @@ const (
 
 type api struct {
 	client *sdk.Client
+	hls    *hlsServer
 }
 
 func newRouter(a *api) *gin.Engine {
@@ -35,6 +39,10 @@ func newRouter(a *api) *gin.Engine {
 	}
 	r.GET("/", serveIndex)
 	r.GET("/index.html", serveIndex)
+	r.GET("/shaka-player.compiled.js", func(c *gin.Context) {
+		c.Header("Cache-Control", "public, max-age=86400")
+		c.Data(http.StatusOK, "text/javascript; charset=utf-8", shakaJS)
+	})
 
 	r.GET("/healthz", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
@@ -76,6 +84,11 @@ func newRouter(a *api) *gin.Engine {
 
 		g.GET("/playback/:episode_id", a.resolvePlayback)
 		g.POST("/device/reset", a.resetDevice)
+
+		if a.hls != nil {
+			g.GET("/hls/:episode_id/:quality/index.m3u8", a.hls.index)
+			g.GET("/hls/:episode_id/:quality/:file", a.hls.segment)
+		}
 	}
 
 	return r
